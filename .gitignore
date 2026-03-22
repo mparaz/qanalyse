@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+*.npy
+answers.md
+.mypy_cache/
+.pytest_cache/
+dist/
+*.egg-info/

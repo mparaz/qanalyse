@@ -1,0 +1,83 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "qanalyse"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "bertopic>=0.16",
+    "sentence-transformers>=3.0",
+    "torch>=2.3",
+    "ollama>=0.3",
+    "click>=8.1",
+    "rich>=13.0",
+    "numpy>=1.26",
+    "scikit-learn>=1.4",
+    "umap-learn>=0.5",
+    "hdbscan>=0.8",
+    "pandas>=2.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "mypy>=1.10",
+    "pylint>=3.2",
+    "pytest>=8.0",
+    "pytest-cov>=5.0",
+    "pandas-stubs>=2.0",
+]
+
+[project.scripts]
+qanalyse = "qanalyse.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["qanalyse"]
+
+[tool.mypy]
+strict = true
+python_version = "3.11"
+
+[[tool.mypy.overrides]]
+module = [
+    "bertopic",
+    "bertopic.*",
+    "sentence_transformers",
+    "sentence_transformers.*",
+    "umap",
+    "hdbscan",
+    "sklearn",
+    "sklearn.*",
+]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["pytest", "_pytest.*"]
+ignore_missing_imports = true
+
+[tool.pylint.main]
+max-line-length = 100
+
+[tool.pylint."messages control"]
+disable = [
+    "missing-module-docstring",
+    "too-few-public-methods",
+    "too-many-arguments",
+    "too-many-positional-arguments",
+    "too-many-locals",
+    "redefined-outer-name",
+]
+generated-members = ["ollama.*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "mypy>=1.19.1",
+    "pandas-stubs>=3.0.0.260204",
+    "pylint>=4.0.5",
+    "pytest>=9.0.2",
+    "pytest-cov>=7.1.0",
+]
