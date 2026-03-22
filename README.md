@@ -156,6 +156,10 @@ rm answers.embeddings.npy
 Tested on **macOS with Apple Silicon M3 Max**. MPS acceleration is used automatically when
 available; CPU fallback is used otherwise. The selected device is printed at startup.
 
+## License
+
+MIT — see [LICENSE](LICENSE).
+
 ## Development
 
 ```bash
