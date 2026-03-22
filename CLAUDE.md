@@ -7,7 +7,7 @@ It provides two capabilities:
 
 1. **Topic modeling** — discover recurring themes across hundreds of answers using BERTopic.
 2. **RAG query** — ask natural-language questions and receive answers synthesised from the most
-   relevant Q&A pairs using an Ollama-hosted LLM.
+   relevant Q&A pairs using a local Ollama LLM or any OpenAI-compatible API endpoint.
 
 ## Architecture Overview
 
@@ -22,7 +22,7 @@ embedder.py        → NDArray[float32]  (cached to answers.embeddings.npy)
     │
     ├──► topics.py → BERTopic model → rich Table output
     │
-    └──► query.py  → cosine similarity → top-k context → ollama.chat() → answer string
+    └──► query.py  → cosine similarity → top-k context → ollama.chat() or openai client → answer string
 ```
 
 All entry points are wired together in `cli.py` via Click commands.
@@ -57,6 +57,19 @@ uv run qanalyse query "What do you think about machine learning?"
 # Use a different Ollama model
 uv run qanalyse query "What is your view on open source?" --model llama3.1:8b
 
+# Show the full prompt sent to the LLM
+uv run qanalyse query "What are my themes?" --show-prompt
+
+# Use an OpenAI-compatible API (e.g. Groq)
+export OPENAI_BASE_URL=https://api.groq.com/openai/v1
+export OPENAI_API_KEY=gsk_...
+uv run qanalyse query "What is your view on open source?" --openai --model llama-3.1-8b-instant
+
+# Use OpenRouter
+export OPENAI_BASE_URL=https://openrouter.ai/api/v1
+export OPENAI_API_KEY=sk-or-...
+uv run qanalyse query "What is your view on open source?" --openai --model anthropic/claude-3-haiku
+
 # Delete embedding cache to force re-embedding
 rm answers.embeddings.npy
 ```
@@ -70,10 +83,11 @@ rm answers.embeddings.npy
 | `qanalyse/parser.py` | Parse `answers.md` into `list[QAPair]` using regex |
 | `qanalyse/embedder.py` | Embed text with SentenceTransformer; cache/load `.npy` file |
 | `qanalyse/topics.py` | Fit BERTopic and render results as a rich table |
-| `qanalyse/query.py` | Cosine-similarity retrieval + Ollama LLM generation |
+| `qanalyse/query.py` | Cosine-similarity retrieval; Ollama and OpenAI-compatible LLM backends |
 | `qanalyse/cli.py` | Click CLI wiring `topics` and `query` commands |
 | `tests/test_parser.py` | Unit tests for markdown parsing |
 | `tests/test_device.py` | Unit tests for device detection with mocking |
+| `tests/test_query.py` | Unit tests for OpenAI-compatible query backend |
 
 ## Design Decisions
 
@@ -92,6 +106,13 @@ faster on MPS.
 Ollama provides a local, privacy-preserving LLM runtime with a simple Python API. No API keys, no
 data leaving the machine. The default `llama3.2:3b` is fast enough for interactive use; `llama3.1:8b`
 gives notably better answer quality when latency is acceptable.
+
+### OpenAI-Compatible API support
+The `--openai` flag on the `query` command switches the LLM backend from Ollama to any
+OpenAI-compatible REST API (Groq, OpenRouter, Together AI, a remote Ollama `/v1` endpoint, etc.).
+The endpoint URL and API key are read from `OPENAI_BASE_URL` and `OPENAI_API_KEY` environment
+variables. The `--model` flag specifies the provider-specific model name. The retrieval logic
+(`_build_prompt`, `find_similar_indices`) is shared between both backends.
 
 ### MPS Acceleration
 On Apple Silicon, PyTorch's Metal Performance Shaders (MPS) backend accelerates embedding
